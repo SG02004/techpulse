@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI, Query
+from fastapi import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from .config import settings
 from .feed_service import get_feed, get_trending
+from .learning_path import generate_learning_path
 from .models import FeedResponse, TrendingResponse
+from .quiz import generate_quiz
 
 app = FastAPI(title="TechPulse API", version="0.1.0")
 
@@ -57,3 +63,29 @@ async def trending(
         days_back=days_back,
     )
     return TrendingResponse(categories=buckets, warnings=warnings)
+
+
+class LearningPathRequest(BaseModel):
+    read_events: list[dict[str, Any]]
+    categories: list[str]
+
+
+class QuizRequest(BaseModel):
+    title: str
+    excerpt: str
+
+
+@app.post("/api/learning-path")
+async def learning_path(payload: LearningPathRequest) -> dict[str, Any]:
+    try:
+        return generate_learning_path(payload.read_events, payload.categories)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/quiz")
+async def quiz(payload: QuizRequest) -> dict[str, Any]:
+    try:
+        return generate_quiz(payload.title, payload.excerpt)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

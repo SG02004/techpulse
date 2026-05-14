@@ -35,7 +35,6 @@ function LoginScreen({ username, setUsername, onLogin }) {
           <div className="mt-8 flex flex-wrap gap-3 text-sm text-slate-200">
             <span className="hero-badge">Editor Picks</span>
             <span className="hero-badge">Category Driven</span>
-            <span className="hero-badge">Fast & Local</span>
           </div>
         </section>
 
@@ -70,11 +69,6 @@ function LoginScreen({ username, setUsername, onLogin }) {
             className="mt-2 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
           />
 
-          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            Admin credentials are configured using{" "}
-            <strong>VITE_ADMIN_USERNAME</strong> and <strong>VITE_ADMIN_PASSWORD</strong>{" "}
-            in your frontend <code>.env</code>.
-          </p>
           {error ? (
             <p className="mt-3 text-sm font-medium text-rose-600">{error}</p>
           ) : null}

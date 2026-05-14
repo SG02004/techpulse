@@ -18,6 +18,8 @@ ONE_DAY = timedelta(days=1)
 def _http_error_warning(source: str, error: Exception) -> str:
     if isinstance(error, urllib.error.HTTPError) and error.code == 429:
         return f"{source} rate limit reached (HTTP 429). Please retry in a few minutes."
+    if isinstance(error, urllib.error.HTTPError):
+        return f"{source} request failed (HTTP {error.code})."
     return f"{source} request failed."
 
 
@@ -62,6 +64,14 @@ def _build_query(selected_categories: list[str]) -> str:
     return " OR ".join(CATEGORY_QUERY_MAP.get(category, "") for category in categories if category)
 
 
+def _compact_query(query: str, max_terms: int = 6, fallback: str = "technology") -> str:
+    terms = [term.strip() for term in query.split("OR") if term.strip()]
+    if not terms:
+        return fallback
+    compact = " OR ".join(terms[:max_terms])
+    return compact or fallback
+
+
 def _normalize_raw_items(items: list[dict[str, Any]], start: datetime, end: datetime) -> list[dict[str, Any]]:
     return [item for item in items if _in_date_window(item.get("publishedAt", ""), start, end)]
 
@@ -90,6 +100,11 @@ def fetch_newsapi(
         data = _http_get_json(url)
     except Exception as error:
         return [], _http_error_warning("NewsAPI", error)
+    if not isinstance(data, dict):
+        return [], "NewsAPI returned an invalid response."
+    if data.get("status") == "error":
+        message = str(data.get("message") or "Unknown NewsAPI error.")
+        return [], f"NewsAPI error: {message}"
 
     raw = []
     for idx, item in enumerate(data.get("articles", [])):
@@ -119,14 +134,14 @@ def fetch_gnews(
     if not api_key:
         return [], "Backend GNEWS_KEY missing."
 
-    query = _build_query(selected_categories) or "technology"
+    query = _compact_query(_build_query(selected_categories), max_terms=5)
     params = {
         "q": query,
         "lang": "en",
         "sortby": "publishedAt",
         "max": "30",
-        "from": start.isoformat(),
-        "to": end.isoformat(),
+        "from": f"{_to_iso_date(start)}T00:00:00Z",
+        "to": f"{_to_iso_date(end)}T23:59:59Z",
         "apikey": api_key,
     }
     url = f"https://gnews.io/api/v4/search?{urllib.parse.urlencode(params)}"
@@ -134,6 +149,11 @@ def fetch_gnews(
         data = _http_get_json(url)
     except Exception as error:
         return [], _http_error_warning("GNews", error)
+    if not isinstance(data, dict):
+        return [], "GNews returned an invalid response."
+    if data.get("errors"):
+        message = str(data.get("errors"))
+        return [], f"GNews error: {message}"
 
     raw = []
     for idx, item in enumerate(data.get("articles", [])):
@@ -244,7 +264,7 @@ def fetch_company_blogs(start: datetime, end: datetime) -> tuple[list[dict[str, 
     ]
 
     collected: list[dict[str, Any]] = []
-    warnings: list[str] = []
+    failed_sources: list[str] = []
 
     for feed in feeds:
         try:
@@ -275,7 +295,11 @@ def fetch_company_blogs(start: datetime, end: datetime) -> tuple[list[dict[str, 
                     }
                 )
         except Exception:
-            warnings.append(f"Could not fetch {feed['source']} feed.")
+            failed_sources.append(feed["source"])
 
-    warning = "; ".join(warnings) if warnings else None
+    warning = None
+    if not collected and failed_sources:
+        warning = "Company Blogs source is temporarily unavailable."
+    elif len(failed_sources) == len(feeds):
+        warning = "Company Blogs source is temporarily unavailable."
     return collected, warning

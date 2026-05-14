@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import LearningPath from "./LearningPath";
+import Quiz from "./Quiz";
 
 const DAILY_GOAL_STORAGE_KEY = "techpulse.dailyGoal";
 const DEFAULT_DAILY_GOAL = 5;
@@ -35,6 +37,8 @@ function Dashboard({
 }) {
   // Holds the currently opened article for modal view.
   const [activeArticle, setActiveArticle] = useState(null);
+  const [showLearningPath, setShowLearningPath] = useState(false);
+  const [quizArticle, setQuizArticle] = useState(null);
   const [dailyGoal, setDailyGoal] = useState(() => {
     try {
       const stored = Number(localStorage.getItem(DAILY_GOAL_STORAGE_KEY));
@@ -93,6 +97,13 @@ function Dashboard({
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowLearningPath(true)}
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+            >
+              🧠 My Learning Path
+            </button>
             {selectedCategories.map((category) => (
               <span key={category} className="pill">
                 {category}
@@ -252,37 +263,55 @@ function Dashboard({
         ) : (
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {secondaryArticles.map((article) => (
-              <button
-                type="button"
+              <article
                 key={article.id}
-                onClick={() => openArticle(article)}
-                className="card cursor-pointer overflow-hidden p-0 text-left transition hover:-translate-y-1"
+                className="card overflow-hidden p-0 text-left transition hover:-translate-y-1"
               >
-                <img
-                  src={article.image}
-                  alt={article.title}
-                  className="h-40 w-full object-cover"
-                  loading="lazy"
-                />
-                <div className="p-6">
-                  <p className="text-xs font-medium tracking-wide text-emerald-700">
-                    {article.category}
-                  </p>
-                  <h4 className="article-title mt-2 text-lg font-semibold leading-tight text-slate-900">
-                    {article.title}
-                  </h4>
-                  <p className="article-excerpt text-muted mt-3 text-sm">
-                    {article.excerpt}
-                  </p>
-                  <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                    <span>{article.readTime}</span>
-                    <span>{formatPublishedDate(article.publishedAt)}</span>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">
-                      {article.level}
-                    </span>
+                <button
+                  type="button"
+                  onClick={() => openArticle(article)}
+                  className="w-full cursor-pointer text-left"
+                >
+                  <img
+                    src={article.image}
+                    alt={article.title}
+                    className="h-40 w-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="p-6">
+                    <p className="text-xs font-medium tracking-wide text-emerald-700">
+                      {article.category}
+                    </p>
+                    <h4 className="article-title mt-2 text-lg font-semibold leading-tight text-slate-900">
+                      {article.title}
+                    </h4>
+                    <p className="article-excerpt text-muted mt-3 text-sm">
+                      {article.excerpt}
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <span>{article.readTime}</span>
+                      <span>{formatPublishedDate(article.publishedAt)}</span>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">
+                        {article.level}
+                      </span>
+                    </div>
                   </div>
+                </button>
+                <div className="px-6 pb-5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuizArticle({
+                        title: article.title,
+                        excerpt: article.excerpt,
+                      })
+                    }
+                    className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                  >
+                    📝 Test Yourself
+                  </button>
                 </div>
-              </button>
+              </article>
             ))}
           </div>
         )}
@@ -401,6 +430,18 @@ function Dashboard({
           </article>
         </div>
       ) : null}
+
+      <LearningPath
+        isOpen={showLearningPath}
+        onClose={() => setShowLearningPath(false)}
+        readEvents={readEvents}
+        categories={selectedCategories}
+      />
+      <Quiz
+        isOpen={quizArticle !== null}
+        onClose={() => setQuizArticle(null)}
+        article={quizArticle}
+      />
     </div>
   );
 }

@@ -102,11 +102,14 @@ function parseCategoriesFromStorage() {
 function parseArticlesFromStorage(categories) {
   const stored = parseArray(ARTICLES_STORAGE_KEY, DEFAULT_ARTICLES);
   const categorySet = new Set(categories);
-
-  return stored
+  const normalized = stored
     .filter((article) => typeof article === "object" && article !== null)
     .map((article) => normalizeArticle(article, article.category || categories[0]))
     .filter((article) => categorySet.has(article.category));
+  if (normalized.length > 0) {
+    return normalized;
+  }
+  return DEFAULT_ARTICLES.filter((article) => categorySet.has(article.category));
 }
 
 // Ensures selected categories only contain values that still exist.
@@ -227,9 +230,10 @@ function UserLayout({
 
   const activeView = location.pathname === "/analytics" ? "analytics" : "feed";
 
-  useEffect(() => {
+  const handleNavigate = (path) => {
     setIsProfileOpen(false);
-  }, [location.pathname]);
+    navigate(path);
+  };
 
   return (
     <>
@@ -243,14 +247,14 @@ function UserLayout({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => navigate("/dashboard")}
+                onClick={() => handleNavigate("/dashboard")}
                 className={`nav-tab ${activeView === "feed" ? "nav-tab-active" : ""}`}
               >
                 My Feed
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/analytics")}
+                onClick={() => handleNavigate("/analytics")}
                 className={`nav-tab ${activeView === "analytics" ? "nav-tab-active" : ""}`}
               >
                 Analytics
@@ -258,7 +262,7 @@ function UserLayout({
               {role === "admin" ? (
                 <button
                   type="button"
-                  onClick={() => navigate("/admin")}
+                  onClick={() => handleNavigate("/admin")}
                   className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
                 >
                   Admin Panel
@@ -295,7 +299,7 @@ function UserLayout({
                   {role === "admin" ? (
                     <button
                       type="button"
-                      onClick={() => navigate("/admin")}
+                      onClick={() => handleNavigate("/admin")}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
                     >
                       Open Admin Panel

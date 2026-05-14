@@ -134,7 +134,7 @@ export async function fetchLiveArticles({
   );
 
   // Load-more pages are intentionally not cached to keep cache small and fresh.
-  if (offset === 0 && useCache) {
+  if (offset === 0 && useCache && normalized.length > 0) {
     writeFeedCache(normalized, selectedCategories, enabledSources, daysBack);
   }
 
@@ -142,4 +142,30 @@ export async function fetchLiveArticles({
     articles: normalized,
     warnings: toWarningList(data.warnings),
   };
+}
+
+export async function generateLearningPath(readEvents, categories) {
+  try {
+    const response = await fetch(`${getBackendBaseUrl()}/api/learning-path`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ read_events: readEvents, categories: categories }),
+    });
+    return await response.json();
+  } catch {
+    return { error: "Request failed" };
+  }
+}
+
+export async function generateQuiz(title, excerpt) {
+  try {
+    const response = await fetch(`${getBackendBaseUrl()}/api/quiz`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: title, excerpt: excerpt }),
+    });
+    return await response.json();
+  } catch {
+    return { error: "Request failed" };
+  }
 }
